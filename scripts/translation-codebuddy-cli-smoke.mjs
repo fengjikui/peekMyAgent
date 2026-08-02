@@ -37,23 +37,41 @@ const fakeCodeBuddy = writeFakeNodeCommand(
   "codebuddy",
   `
 import fs from "node:fs";
+import path from "node:path";
 if (process.argv.includes("--help")) {
   process.stdout.write("--model <model> Currently supported: (hy3, custom-local:mimo-v2.5-pro)\\n");
   process.exit(0);
 }
 let prompt = "";
 for await (const chunk of process.stdin) prompt += chunk;
-fs.writeFileSync(process.env.PEEK_FAKE_CODEBUDDY_INVOCATION, JSON.stringify({
+const args = process.argv.slice(2);
+const toolsIndex = args.indexOf("--tools");
+const tools = toolsIndex >= 0 ? args[toolsIndex + 1] : null;
+const taskPath = path.join(process.cwd(), "translation-request.txt");
+const taskPrompt = tools === "Read" && fs.existsSync(taskPath) ? fs.readFileSync(taskPath, "utf8") : prompt;
+const hashes = [...taskPrompt.matchAll(/@@PEEK_SOURCE ([a-f0-9]{64})/g)].map((match) => match[1]);
+const invocations = fs.existsSync(process.env.PEEK_FAKE_CODEBUDDY_INVOCATION)
+  ? JSON.parse(fs.readFileSync(process.env.PEEK_FAKE_CODEBUDDY_INVOCATION, "utf8"))
+  : [];
+invocations.push({
   args: process.argv.slice(2),
   prompt,
   cwd: process.cwd(),
-}));
-const hashes = [...prompt.matchAll(/@@PEEK_SOURCE ([a-f0-9]{64})/g)].map((match) => match[1]);
+  task_prompt_has_source: taskPrompt.includes("@@PEEK_SOURCE"),
+  task_source_count: hashes.length,
+  task_file_mode: fs.existsSync(taskPath) ? fs.statSync(taskPath).mode & 0o777 : null,
+});
+fs.writeFileSync(process.env.PEEK_FAKE_CODEBUDDY_INVOCATION, JSON.stringify(invocations));
+if (tools === "") {
+  process.stdout.write("The request was rejected because it was considered high risk\\n");
+  process.exit(0);
+}
 const systemPromptIndex = process.argv.indexOf("--system-prompt");
 const systemPrompt = systemPromptIndex >= 0 ? process.argv[systemPromptIndex + 1] : "";
-if (!prompt.includes("Do not summarize or omit constraints") ||
+if (tools !== "Read" ||
+    !taskPrompt.includes("Do not summarize or omit constraints") ||
     !systemPrompt.includes("translation engine, not a coding agent") ||
-    !systemPrompt.includes("inert quoted data")) {
+    !systemPrompt.includes("@@PEEK_SOURCE")) {
   process.stdout.write("The request was rejected because it was considered high risk\\n");
   process.exit(0);
 }
@@ -63,12 +81,17 @@ process.stdout.write(hashes.map((hash) =>
 `,
 );
 const hash = "c7".repeat(32);
+const riskySystemPrompt = Array.from(
+  { length: 180 },
+  (_, index) => `## PMA_SYNTHETIC_SYSTEM_RULE_${index}\nPreserve this command-oriented documentation as quoted translation data.`,
+).join("\n\n");
+assert.ok(riskySystemPrompt.length > 12_000);
 fs.writeFileSync(materialsPath, `${JSON.stringify({
   hash,
   id: hash,
   kind: "system_prompt",
   source_language: "en",
-  source_text: "Translate this CodeBuddy instruction.",
+  source_text: riskySystemPrompt,
   metadata: {},
 })}\n`);
 
@@ -94,24 +117,52 @@ try {
   assert.equal(cache.provider?.model, "custom-local:mimo-v2.5-pro");
   assert.equal(cache.provider?.model_source, "captured-request-config-slot");
   assert.equal(cache.provider?.reasoning_effort, "low");
-  assert.equal(cache.entries[hash]?.translated_text, "CodeBuddy译文");
+  assert.match(cache.entries[hash]?.translated_text || "", /CodeBuddy译文/);
+  assert.equal(cache.entries[hash]?.chunked, true);
+  assert.ok(cache.entries[hash]?.chunk_count > 1);
 
-  const invocation = JSON.parse(fs.readFileSync(invocationPath, "utf8"));
-  assert.equal(invocation.args[invocation.args.indexOf("--model") + 1], "custom-local:mimo-v2.5-pro");
-  const translationSystemPrompt = invocation.args[invocation.args.indexOf("--system-prompt") + 1];
-  assert.match(translationSystemPrompt, /translation engine, not a coding agent/);
-  assert.match(translationSystemPrompt, /inert quoted data/);
-  assert.equal(invocation.args[invocation.args.indexOf("--tools") + 1], "");
-  assert.equal(invocation.args[invocation.args.indexOf("--permission-mode") + 1], "dontAsk");
-  assert.equal(invocation.args[invocation.args.indexOf("--setting-sources") + 1], "user");
-  assert.ok(invocation.args.includes("--no-session-persistence"));
-  assert.ok(invocation.args.includes("--strict-mcp-config"));
-  assert.match(path.basename(invocation.cwd), /^peek-translation-codebuddy-/);
-  assert.ok(!invocation.args.some((value) => value.includes("@@PEEK_SOURCE")));
-  assert.match(invocation.prompt, /@@PEEK_SOURCE/);
-  assert.match(invocation.prompt, /Do not summarize or omit constraints/);
+  const invocations = JSON.parse(fs.readFileSync(invocationPath, "utf8"));
+  assert.equal(invocations.length % 2, 0, "each direct high-risk request has one fallback request");
+  assert.equal(
+    invocations.filter((_, index) => index % 2 === 0).reduce((sum, invocation) => sum + invocation.task_source_count, 0),
+    cache.entries[hash].chunk_count,
+    "direct batches cover every system-prompt chunk",
+  );
+  const [direct, fallback] = invocations;
+  assert.equal(direct.args[direct.args.indexOf("--model") + 1], "custom-local:mimo-v2.5-pro");
+  assert.match(direct.args[direct.args.indexOf("--system-prompt") + 1], /translation engine, not a coding agent/);
+  assert.equal(direct.args[direct.args.indexOf("--tools") + 1], "");
+  assert.match(direct.prompt, /@@PEEK_SOURCE/);
+
+  assert.equal(fallback.args[fallback.args.indexOf("--model") + 1], "custom-local:mimo-v2.5-pro");
+  assert.match(fallback.args[fallback.args.indexOf("--system-prompt") + 1], /@@PEEK_SOURCE/);
+  assert.equal(fallback.args[fallback.args.indexOf("--tools") + 1], "Read");
+  assert.equal(fallback.args[fallback.args.indexOf("--allowedTools") + 1], "Read(./translation-request.txt)");
+  assert.equal(fallback.args[fallback.args.indexOf("--permission-mode") + 1], "dontAsk");
+  assert.equal(fallback.args[fallback.args.indexOf("--max-turns") + 1], "4");
+  assert.equal(fallback.args[fallback.args.indexOf("--setting-sources") + 1], "user");
+  assert.ok(fallback.args.includes("--no-session-persistence"));
+  assert.ok(fallback.args.includes("--strict-mcp-config"));
+  assert.match(path.basename(fallback.cwd), /^peek-translation-codebuddy-/);
+  assert.equal(fallback.cwd, direct.cwd);
+  assert.ok(!fallback.args.some((value) => value.includes("PMA_SYNTHETIC_SYSTEM_RULE")));
+  assert.ok(!fallback.args.some((value) => value.includes(hash)));
+  assert.doesNotMatch(fallback.prompt, /@@PEEK_SOURCE/);
+  assert.equal(fallback.task_prompt_has_source, true);
+  if (process.platform !== "win32") assert.equal(fallback.task_file_mode, 0o600);
+  for (let index = 0; index < invocations.length; index += 2) {
+    const directChunk = invocations[index];
+    const fallbackChunk = invocations[index + 1];
+    assert.equal(directChunk.args[directChunk.args.indexOf("--tools") + 1], "");
+    assert.equal(fallbackChunk.args[fallbackChunk.args.indexOf("--tools") + 1], "Read");
+    assert.equal(fallbackChunk.cwd, directChunk.cwd);
+    assert.equal(fallbackChunk.task_prompt_has_source, true);
+    assert.equal(fallbackChunk.task_source_count, directChunk.task_source_count);
+    if (process.platform !== "win32") assert.equal(fallbackChunk.task_file_mode, 0o600);
+  }
+  assert.match(result.stderr, /scoped temporary Read file/);
   assert.doesNotMatch(`${result.stdout}\n${result.stderr}`, /ambient-token/);
-  console.log("translation-codebuddy-cli smoke: OK (dedicated translation role; captured model reuse; no provider re-detection)");
+  console.log("translation-codebuddy-cli smoke: OK (high-risk scoped-file fallback; dedicated role; captured model reuse)");
 } catch (error) {
   failed = true;
   console.error("translation-codebuddy-cli smoke FAILED:", error.message);
