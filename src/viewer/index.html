@@ -142,18 +142,15 @@
     </div>
     <div class="modal-backdrop hidden" id="skillLibraryModal" aria-hidden="true">
       <section class="skill-library-modal" role="dialog" aria-modal="true" aria-labelledby="skillLibraryTitle">
-        <header class="modal-header skill-library-modal-header">
-          <div>
-            <p class="eyeline" data-i18n="skillLibraryEyeline">Local knowledge · 按需读取</p>
-            <h2 id="skillLibraryTitle" data-i18n="skillLibraryTitle">Skills 库</h2>
-          </div>
-          <div class="skill-library-header-summary">
-            <span id="skillLibraryCount" aria-live="polite"></span>
-            <button class="icon-button modal-close" id="skillLibraryClose" type="button" aria-label="关闭 Skills 库" data-i18n-aria-label="skillLibraryCloseAria">×</button>
-          </div>
-        </header>
         <div class="skill-library-body">
           <aside class="skill-library-catalog-pane">
+            <header class="skill-library-catalog-header">
+              <h2 id="skillLibraryTitle" data-i18n="skillLibraryTitle">Skills 库</h2>
+              <div class="skill-library-header-summary">
+                <span id="skillLibraryCount" aria-live="polite"></span>
+                <button class="icon-button modal-close" id="skillLibraryClose" type="button" aria-label="关闭 Skills 库" data-i18n-aria-label="skillLibraryCloseAria">×</button>
+              </div>
+            </header>
             <label class="skill-library-search">
               <span class="visually-hidden" data-i18n="skillLibrarySearchAria">搜索已安装的 Skills</span>
               <input id="skillLibrarySearch" type="search" placeholder="搜索 Skill 名称或说明" data-i18n-placeholder="skillLibrarySearchPlaceholder" />

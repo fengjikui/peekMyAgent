@@ -34,8 +34,6 @@ export function renderSkillDocument(view, { translate, escapeHtml, renderMarkdow
   if (view.empty) {
     return `<div class="skill-library-detail-state empty"><strong>${escape(t("skillLibrarySelectTitle"))}</strong><p>${escape(t("skillLibrarySelectBody"))}</p></div>`;
   }
-  const skill = view.skill;
-  const document = view.document;
   const translationRouteText = view.provider
     ? t("skillLibraryPrivacyCompact", { provider: view.provider })
     : t("skillLibraryTranslationNeedsSourceBody");
@@ -45,21 +43,11 @@ export function renderSkillDocument(view, { translate, escapeHtml, renderMarkdow
     : view.renderAsMarkdown
       ? `<article class="skill-library-document-markdown">${markdown(modeText)}</article>`
       : `<pre class="skill-library-document-code"><code>${escape(modeText)}</code></pre>`;
-  const sourceLabel = `${t(skillScopeLabelKey(skill.scope))} · ${t(skillSourceLabelKey(skill.source_kind))}`;
   const copyLabel = view.mode === "translation" ? t("skillLibraryCopyTranslation") : t("skillLibraryCopySource");
   return `<div class="skill-library-document-shell">
-    <header class="skill-library-document-header">
-      <div class="skill-library-document-title">
-        <p class="skill-library-document-breadcrumb" title="${escape(skill.location)}">
-          <span>${escape(sourceLabel)}</span><span aria-hidden="true">/</span><code>./${escape(document.path)}</code>
-        </p>
-        <h3>${escape(skill.name)}</h3>
-        ${skill.description ? `<p class="skill-library-document-description">${escape(skill.description)}</p>` : ""}
-      </div>
-    </header>
     <div class="skill-library-document-toolbar">
       <label class="skill-library-file-control">
-        <span>${escape(t("skillLibraryFileLabel"))}</span>
+        <span class="visually-hidden">${escape(t("skillLibraryFileLabel"))}</span>
         <select data-skill-library-file aria-label="${escape(t("skillLibraryFileAria"))}">
           ${renderSkillFileOptions(view.files, { t, escape })}
         </select>
@@ -68,16 +56,16 @@ export function renderSkillDocument(view, { translate, escapeHtml, renderMarkdow
         <button type="button" data-skill-library-mode="source" class="${view.mode === "source" ? "active" : ""}">${escape(t("sourceLabel"))}</button>
         <button type="button" data-skill-library-mode="translation" class="${view.mode === "translation" ? "active" : ""}">${escape(t("translationLabel"))}</button>
       </div>
-      <button class="skill-library-translate" type="button" data-skill-library-translate${view.translating || !view.canTranslate ? " disabled" : ""}>
+      <button class="skill-library-translate" type="button" data-skill-library-translate title="${escape(translationRouteText)}"${view.translating || !view.canTranslate ? " disabled" : ""}>
         ${escape(!view.canTranslate ? t("skillLibraryTranslationNeedsSource") : view.translating ? t("skillLibraryTranslating") : view.hasTranslation ? t("skillLibraryRetranslate") : t("skillLibraryTranslate", { language: view.targetLanguageLabel }))}
       </button>
       <div class="skill-library-reading-actions">
         <button class="skill-library-reading-action" type="button" data-skill-library-select-text${view.canReadDocument ? "" : " disabled"}>${escape(t("skillLibrarySelectText"))}</button>
         <button class="skill-library-reading-action" type="button" data-skill-library-copy${view.canReadDocument ? "" : " disabled"}>${escape(copyLabel)}</button>
       </div>
-    </div>
-    <div class="skill-library-document-status" aria-live="polite">
+      <div class="skill-library-document-status" aria-live="polite">
       ${view.error ? `<span class="error">${escape(view.error)}</span>` : view.status ? `<span>${escape(view.status)}</span>` : `<span>${escape(translationRouteText)}</span>`}
+      </div>
     </div>
     <div class="skill-library-document-body" data-skill-library-document-content>${documentHtml}</div>
   </div>`;

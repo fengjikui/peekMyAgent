@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { renderSafeMarkdown } from "../src/viewer/markdown.js";
 import { buildSkillTranslationPayload } from "../src/viewer/skill-library-controller.js";
 import { buildSkillCatalogView, buildSkillDocumentView } from "../src/viewer/skill-library-model.js";
@@ -97,15 +98,22 @@ const sourceView = buildSkillDocumentView(detail, {
   provider: "CodeBuddy Code",
 });
 const sourceHtml = renderSkillDocument(sourceView, dependencies());
+assert.doesNotMatch(sourceHtml, /skill-library-document-header/);
+assert.match(sourceHtml, /skill-library-document-toolbar[\s\S]*skill-library-document-status/);
 assert.match(sourceHtml, /references\/guide\.md/);
 assert.match(sourceHtml, /\.\/references\/guide\.md/);
 assert.match(sourceHtml, /optgroup label="\.\/references\/"/);
 assert.match(sourceHtml, /CodeBuddy Code/);
+assert.match(sourceHtml, /title="CodeBuddy Code · 仅点击翻译时发送当前文件"/);
 assert.match(sourceHtml, /data-skill-library-select-text/);
 assert.match(sourceHtml, /data-skill-library-copy/);
 assert.match(sourceHtml, /复制原文/);
 assert.doesNotMatch(sourceHtml, /<img src=x/);
 assert.match(sourceHtml, /&lt;img src=x onerror=alert\(1\)&gt;/);
+
+const viewerHtml = fs.readFileSync(new URL("../src/viewer/index.html", import.meta.url), "utf8");
+assert.match(viewerHtml, /skill-library-catalog-pane[\s\S]*skill-library-catalog-header[\s\S]*id="skillLibraryTitle"/);
+assert.doesNotMatch(viewerHtml, /modal-header skill-library-modal-header/);
 
 const translatedView = buildSkillDocumentView(detail, {
   mode: "translation",
@@ -131,7 +139,7 @@ const noProviderHtml = renderSkillDocument(
 );
 assert.match(noProviderHtml, /选择 Source 后翻译/);
 assert.match(noProviderHtml, /不会另行猜测/);
-assert.match(noProviderHtml, /data-skill-library-translate disabled/);
+assert.match(noProviderHtml, /data-skill-library-translate[^>]* disabled/);
 
 const payload = buildSkillTranslationPayload(detail, {
   agent: "CodeBuddy Code",
