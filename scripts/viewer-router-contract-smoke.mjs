@@ -38,6 +38,19 @@ for (const { pathname, method } of VIEWER_API_ROUTES) {
 const sources = await route(router, requestCase("/api/sources", "GET"));
 assert.deepEqual(JSON.parse(sources.text()), [{ id: "source-a" }]);
 
+const skills = await route(router, requestCase("/api/skills", "GET"));
+assert.deepEqual(JSON.parse(skills.text()), { skills: [] });
+
+await route(router, requestCase("/api/skills/document?skill=skill-a&file=references%2Fguide.md", "GET", { intent: VIEWER_INTENTS.skillRead }));
+assert.deepEqual(lastCall(calls, "readSkillDocument").input, { skillId: "skill-a", file: "references/guide.md" });
+
+const missingSkillIntent = await route(
+  router,
+  requestCase("/api/skills/document?skill=skill-a", "GET", { intent: null }),
+);
+assert.equal(missingSkillIntent.status, 403);
+assert.match(missingSkillIntent.text(), /explicit dashboard read intent/);
+
 await route(
   router,
   requestCase("/api/translations?agent=OpenClaw&target_language=ja", "GET"),
@@ -166,6 +179,8 @@ function operationFixture(log, onShutdown) {
   };
   return {
     listSources: operation("listSources", [{ id: "source-a" }]),
+    listSkills: operation("listSkills", { skills: [] }),
+    readSkillDocument: operation("readSkillDocument", { skill: { id: "skill-a" } }),
     loadTranslations: operation("loadTranslations", { blocks: [] }),
     generateTranslations: operation("generateTranslations", { generated: 1 }),
     startWatch: operation("startWatch", { watch_id: "watch-a" }),
@@ -247,6 +262,7 @@ function requestCase(pathname, method, options = {}) {
     "/api/capture/otel/events": VIEWER_INTENTS.otelEventIngest,
     "/api/capture/otel/traces": VIEWER_INTENTS.otelEventIngest,
     "/api/daemon/shutdown": VIEWER_INTENTS.daemonShutdown,
+    "/api/skills/document": VIEWER_INTENTS.skillRead,
   };
   return {
     pathname,

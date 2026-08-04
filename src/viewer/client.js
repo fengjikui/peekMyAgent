@@ -69,6 +69,7 @@ import { RawInspectorController } from "./raw-inspector-controller.js";
 import { buildSystemDiffModel } from "./system-diff-model.js";
 import { renderSystemDiffView } from "./system-diff-renderer.js";
 import { SessionNavigatorController } from "./session-navigator-controller.js";
+import { SkillLibraryController } from "./skill-library-controller.js";
 import { PaneLayoutController } from "./pane-layout-controller.js";
 import { LanguagePreferencesController } from "./language-preferences-controller.js";
 import { ThemeController } from "./theme-controller.js";
@@ -164,6 +165,13 @@ const els = {
   rawToggle: document.querySelector("#rawToggle"),
   traceImportButton: document.querySelector("#traceImportButton"),
   traceImportInput: document.querySelector("#traceImportInput"),
+  skillLibraryButton: document.querySelector("#skillLibraryButton"),
+  skillLibraryModal: document.querySelector("#skillLibraryModal"),
+  skillLibraryClose: document.querySelector("#skillLibraryClose"),
+  skillLibrarySearch: document.querySelector("#skillLibrarySearch"),
+  skillLibraryCount: document.querySelector("#skillLibraryCount"),
+  skillLibraryCatalog: document.querySelector("#skillLibraryCatalog"),
+  skillLibraryDetail: document.querySelector("#skillLibraryDetail"),
   uiLanguageSelect: document.querySelector("#uiLanguageSelect"),
   translationLanguageSelect: document.querySelector("#translationLanguageSelect"),
   themeSelect: document.querySelector("#themeSelect"),
@@ -189,6 +197,7 @@ const els = {
   rawTree: document.querySelector("#rawTree"),
 };
 
+let skillLibraryController;
 const languagePreferencesController = new LanguagePreferencesController({
   store: clientStore,
   storage: localStorage,
@@ -200,6 +209,7 @@ const languagePreferencesController = new LanguagePreferencesController({
   async onUiLanguageChanged() {
     paneLayoutController.refreshLabels();
     themeController.renderSelector();
+    skillLibraryController?.refreshLabels();
     if (state.data) renderAll();
     if (state.activeRequestId) rawInspectorController.refresh();
   },
@@ -209,6 +219,7 @@ const languagePreferencesController = new LanguagePreferencesController({
   },
   async onTargetLanguageChanged() {
     await loadTranslationsForActiveSource();
+    await skillLibraryController?.translationLanguageChanged();
     if (state.data) renderAll();
     if (state.activeRequestId) rawInspectorController.refresh();
   },
@@ -222,6 +233,30 @@ const themeController = new ThemeController({
   select: els.themeSelect,
   translate: t,
   escapeHtml,
+});
+
+skillLibraryController = new SkillLibraryController({
+  trigger: els.skillLibraryButton,
+  modal: els.skillLibraryModal,
+  closeButton: els.skillLibraryClose,
+  searchInput: els.skillLibrarySearch,
+  countElement: els.skillLibraryCount,
+  catalogElement: els.skillLibraryCatalog,
+  detailElement: els.skillLibraryDetail,
+  documentTarget: document,
+  api,
+  translate: t,
+  escapeHtml,
+  renderMarkdown: renderSafeMarkdown,
+  hashMaterial: materialHash,
+  getTranslationContext: () => ({
+    agent: translationAgentCandidatesForData(state.data)[0] || "",
+    sourceId: state.data?.source?.id || state.activeSourceId || "",
+    requestId: state.activeRequestId || state.data?.requests?.at(-1)?.id || "",
+    targetLanguage: currentTargetLanguage(),
+    targetLanguageLabel: currentTargetLanguageLabel(),
+  }),
+  onWarning: (message, error) => console.warn(`peekMyAgent ${message}`, error),
 });
 
 const turnRailController = new TurnRailController({
@@ -558,6 +593,7 @@ async function init() {
   els.traceImportInput?.addEventListener("change", importTraceFromFile);
   languagePreferencesController.bind();
   themeController.bind();
+  skillLibraryController.bind();
   rawSearchController.bind();
   traceTimelineController.bind();
   els.rawTree.addEventListener("click", (event) => {
@@ -720,6 +756,7 @@ function applyLoadedSourceData(data, { preserveScroll = false, scrollTop = 0 } =
     { activeSourceId: data.source.id, activeId, activeRequestId, activeTimelineRequestId },
     { reason: "load-source" },
   );
+  void skillLibraryController.translationLanguageChanged();
   const url = new URL(window.location.href);
   url.searchParams.set("source", state.activeSourceId);
   window.history.replaceState(null, "", url);

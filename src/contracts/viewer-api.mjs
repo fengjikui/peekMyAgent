@@ -2,12 +2,15 @@ export const VIEWER_API_DTO_CONTRACT_VERSION = 1;
 export const SOURCE_SUMMARY_CONTRACT_VERSION = 1;
 export const TRACE_REQUEST_DETAIL_CONTRACT_VERSION = 1;
 export const TRACE_TIMELINE_RESPONSE_CONTRACT_VERSION = 1;
+export const SKILL_LIBRARY_RESPONSE_CONTRACT_VERSION = 1;
 
 export const VIEWER_API_LIMITS = Object.freeze({
   sourceIdChars: 512,
   requestIdChars: 256,
   payloadRefChars: 2048,
   cursorChars: 128,
+  skillIdChars: 64,
+  skillFileChars: 512,
   initialRequests: 32,
   maxInitialRequests: 120,
 });
@@ -15,6 +18,8 @@ export const VIEWER_API_LIMITS = Object.freeze({
 export const VIEWER_API_ROUTES = Object.freeze(
   [
     ["/api/sources", "GET"],
+    ["/api/skills", "GET"],
+    ["/api/skills/document", "GET"],
     ["/api/translations", "GET"],
     ["/api/trace/export", "GET"],
     ["/api/watch/status", "GET"],
@@ -85,6 +90,57 @@ export function assertSourceSummaryList(value, name = "Viewer API source list") 
   return assertContract(value, validateSourceSummaryList(value), name);
 }
 
+export function validateSkillLibraryResponse(value) {
+  const errors = [];
+  if (!isRecord(value)) return { ok: false, errors: ["response must be an object"] };
+  if (value.contract_version !== SKILL_LIBRARY_RESPONSE_CONTRACT_VERSION) errors.push("contract_version is unsupported");
+  if (!nonNegativeInteger(value.skill_count)) errors.push("skill_count must be a non-negative integer");
+  if (!Array.isArray(value.skills)) {
+    errors.push("skills must be an array");
+  } else {
+    value.skills.forEach((skill, index) => validateSkillSummary(skill, `skills[${index}]`, errors));
+  }
+  if (!Array.isArray(value.roots)) errors.push("roots must be an array");
+  return { ok: errors.length === 0, errors };
+}
+
+export function assertSkillLibraryResponse(value, name = "Viewer API Skill library") {
+  return assertContract(value, validateSkillLibraryResponse(value), name);
+}
+
+export function validateSkillDocumentResponse(value) {
+  const errors = [];
+  if (!isRecord(value)) return { ok: false, errors: ["response must be an object"] };
+  if (value.contract_version !== SKILL_LIBRARY_RESPONSE_CONTRACT_VERSION) errors.push("contract_version is unsupported");
+  validateSkillSummary(value.skill, "skill", errors);
+  if (!Array.isArray(value.skill?.files)) {
+    errors.push("skill.files must be an array");
+  } else {
+    value.skill.files.forEach((file, index) => {
+      if (!isRecord(file)) {
+        errors.push(`skill.files[${index}] must be an object`);
+        return;
+      }
+      if (!nonEmptyText(file.path)) errors.push(`skill.files[${index}].path is required`);
+      if (!nonNegativeInteger(file.size_bytes)) errors.push(`skill.files[${index}].size_bytes must be a non-negative integer`);
+      if (typeof file.readable !== "boolean") errors.push(`skill.files[${index}].readable must be boolean`);
+    });
+  }
+  if (!isRecord(value.document)) {
+    errors.push("document must be an object");
+  } else {
+    if (!nonEmptyText(value.document.path)) errors.push("document.path is required");
+    if (typeof value.document.content !== "string") errors.push("document.content must be text");
+    if (!nonEmptyText(value.document.translation_kind)) errors.push("document.translation_kind is required");
+    if (!nonNegativeInteger(value.document.size_bytes)) errors.push("document.size_bytes must be a non-negative integer");
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+export function assertSkillDocumentResponse(value, name = "Viewer API Skill document") {
+  return assertContract(value, validateSkillDocumentResponse(value), name);
+}
+
 export function validateTraceRequestDetailResponse(value) {
   const errors = [];
   if (!isRecord(value)) return { ok: false, errors: ["response must be an object"] };
@@ -148,6 +204,16 @@ function validateCursorTimelineResponse(value, errors) {
   if (value.agent_trace != null) validateAgentTrace(value.agent_trace, "agent_trace", errors);
   if (value.agent_trace_delta != null && !isRecord(value.agent_trace_delta)) {
     errors.push("agent_trace_delta must be an object or null");
+  }
+}
+
+function validateSkillSummary(skill, path, errors) {
+  if (!isRecord(skill)) {
+    errors.push(`${path} must be an object`);
+    return;
+  }
+  for (const key of ["id", "name", "source_kind", "scope", "location", "entry_file"]) {
+    if (!nonEmptyText(skill[key])) errors.push(`${path}.${key} is required`);
   }
 }
 

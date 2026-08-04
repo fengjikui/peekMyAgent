@@ -19,6 +19,15 @@ responses.push(jsonResponse([sourceSummary("source-1")]));
 assert.deepEqual(await api.listSources(), [sourceSummary("source-1")]);
 assert.deepEqual(calls.at(-1), { path: "/api/sources", options: {} });
 
+responses.push(jsonResponse(skillCatalog()));
+assert.deepEqual(await api.listSkills(), skillCatalog());
+assert.deepEqual(calls.at(-1), { path: "/api/skills", options: {} });
+
+responses.push(jsonResponse(skillDocument()));
+assert.deepEqual(await api.skillDocument("skill/a", "references/guide.md"), skillDocument());
+assert.equal(calls.at(-1).path, "/api/skills/document?skill=skill%2Fa&file=references%2Fguide.md");
+assert.equal(calls.at(-1).options.headers["x-peekmyagent-intent"], "skill-read");
+
 responses.push(jsonResponse(timelineCursorPage("source/a", { initial: true })));
 await api.viewSource("source/a", { initial: true, limit: 24 });
 assert.equal(calls.at(-1).path, "/api/view?source=source%2Fa&compact=1&initial=1&limit=24");
@@ -101,6 +110,45 @@ function jsonResponse(value, status = 200) {
 
 function sourceSummary(id) {
   return { id, label: id, kind: "proxy_capture", available: true, request_count: 1 };
+}
+
+function skillCatalog() {
+  return {
+    contract_version: 1,
+    generated_at: "2026-08-04T00:00:00.000Z",
+    skill_count: 1,
+    truncated: false,
+    warning_count: 0,
+    roots: [],
+    skills: [skillSummary()],
+  };
+}
+
+function skillSummary() {
+  return {
+    id: "skill/a",
+    name: "Audit",
+    source_kind: "shared",
+    scope: "user",
+    location: "~/.agents/skills/audit",
+    entry_file: "SKILL.md",
+  };
+}
+
+function skillDocument() {
+  return {
+    contract_version: 1,
+    skill: {
+      ...skillSummary(),
+      files: [{ path: "references/guide.md", role: "reference", language: "markdown", size_bytes: 5, readable: true }],
+    },
+    document: {
+      path: "references/guide.md",
+      content: "hello",
+      translation_kind: "skill_resource",
+      size_bytes: 5,
+    },
+  };
 }
 
 function requestDetail(sourceId, requestId) {

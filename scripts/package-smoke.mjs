@@ -84,6 +84,9 @@ for (const required of [
   "src/viewer/session-navigator-controller.js",
   "src/viewer/session-navigator-model.js",
   "src/viewer/session-navigator-renderer.js",
+  "src/viewer/skill-library-controller.js",
+  "src/viewer/skill-library-model.js",
+  "src/viewer/skill-library-renderer.js",
   "src/viewer/system-diff-model.js",
   "src/viewer/system-diff-renderer.js",
   "src/viewer/theme-controller.js",
@@ -132,6 +135,7 @@ for (const required of [
   "src/server/persisted-source-provider.mjs",
   "src/server/source-capture-reader.mjs",
   "src/server/source-lifecycle-service.mjs",
+  "src/server/skill-library-service.mjs",
   "src/server/source-repository.mjs",
   "src/server/source-metadata.mjs",
   "src/server/source-text.mjs",
@@ -212,16 +216,17 @@ const allowedPatterns = [
 const unexpectedFiles = packageFiles.filter((file) => !allowedPatterns.some((pattern) => pattern.test(file)));
 assert.deepEqual(unexpectedFiles, [], `npm package includes files outside the release allowlist: ${unexpectedFiles.join(", ")}`);
 
-const MAX_PACKAGE_ENTRIES = 156;
+const MAX_PACKAGE_ENTRIES = 162;
 // These limits include direction-aware OpenAI/Anthropic Schema recognition,
 // Protocol Exchange, OpenCode and CodeBuddy continuation identity, organized request
 // generation metadata, the two explicitly required lazy-payload runtime
 // modules, the generic child-process Observe bridge, and the required CodeBuddy
 // models.json process-local route hook, corroborated CodeBuddy attribution, and
-// conversation-wide child-branch ownership. The rounded limits retain about 1%
+// conversation-wide child-branch ownership, and the installed Skills library's
+// bounded server plus Viewer feature modules. The rounded limits retain about 1%
 // growth headroom; the allowlist, denied patterns, and entry budget remain strict.
-const MAX_PACKED_BYTES = 405_000;
-const MAX_UNPACKED_BYTES = 1_780_000;
+const MAX_PACKED_BYTES = 420_000;
+const MAX_UNPACKED_BYTES = 1_840_000;
 assert.ok(packs[0].entryCount <= MAX_PACKAGE_ENTRIES, `npm package contains too many files: ${packs[0].entryCount}/${MAX_PACKAGE_ENTRIES}`);
 assert.ok(packs[0].size <= MAX_PACKED_BYTES, `npm package is too large when packed: ${packs[0].size}/${MAX_PACKED_BYTES} bytes`);
 assert.ok(

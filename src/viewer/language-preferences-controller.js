@@ -118,6 +118,9 @@ export class LanguagePreferencesController {
     for (const node of this.documentTarget.querySelectorAll("[data-i18n-aria-label]")) {
       node.setAttribute("aria-label", this.translate(node.dataset.i18nAriaLabel));
     }
+    for (const node of this.documentTarget.querySelectorAll("[data-i18n-placeholder]")) {
+      node.setAttribute("placeholder", this.translate(node.dataset.i18nPlaceholder));
+    }
   }
 
   async setUiLanguage(value) {

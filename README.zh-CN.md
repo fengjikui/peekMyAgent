@@ -102,6 +102,7 @@ pma observe --name my-agent --base-url-env ANTHROPIC_BASE_URL -- python agent.py
 | 子 Agent / 多 Agent | 谁启动了子 Agent，结果何时回流，主 Agent 如何继续？ |
 | 协议视图 | 厂商原生协议中的指令、消息、工具和回复是什么顺序？ |
 | Raw Inspector | 摘要是否遗漏了关键字段，原始 JSON 的精确值是什么？ |
+| Skills 库 | 本机安装了哪些 Skill，主文件与相关参考资料写了什么，如何按需翻译？ |
 | 翻译与上下文变化 | 长提示词如何分块阅读，相邻请求增加、删除或复用了什么？ |
 
 PMA 当前能解析 OpenAI Responses、OpenAI Chat Completions、Anthropic Messages 和 Google GenerateContent 的 Viewer 证据；具体捕获能力取决于 Harness adapter 和实际请求。
@@ -121,6 +122,7 @@ pma clear --all-sessions  # 永久清空所有已捕获会话
 
 - [五分钟快速上手](docs/quick-start.zh-CN.md)：第一次安装、启动、观察、停止和清理。
 - [完整用户手册](docs/user-guide.md)：各 Harness 的捕获方式、完全权限模式和故障排查。
+- [Skill 阅读与加载](docs/user-guide/skills.md)：浏览本机已安装的 Skill、相关文本资源和按需译文，并与真实轨迹证据区分。
 - [图文与演示素材说明](docs/visual-usage-guide.zh-CN.md)：镜头脚本、假数据来源、帧时长和重生成方法。
 - [新 Harness 适配工作手册](docs/new-harness-adaptation-playbook.md)：通用协议桥不够时如何建立专用 adapter。
 - [隐私与保留策略](docs/privacy-retention-strategy.md)：Capture、翻译、导入导出和公开分享前的检查。

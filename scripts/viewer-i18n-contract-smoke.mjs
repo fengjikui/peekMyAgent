@@ -49,7 +49,7 @@ const htmlPath = path.join(viewerDir, "index.html");
 collectMatches(
   referencedKeys,
   fs.readFileSync(htmlPath, "utf8"),
-  /\bdata-i18n(?:-title|-aria-label)?=["']([^"']+)["']/g,
+  /\bdata-i18n(?:-title|-aria-label|-placeholder)?=["']([^"']+)["']/g,
   path.relative(repoRoot, htmlPath),
 );
 

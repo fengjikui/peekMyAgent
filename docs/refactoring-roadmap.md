@@ -184,6 +184,7 @@ src/
 - Watch 生命周期扩展字段持久化、persisted-only 控制面、shared per-watch cache 清理和大 watch 流式恢复仍需独立 schema/proxy 协议阶段，不属于本次抽离的已实现行为。
 - 已迁移 Viewer 两级导航 feature：Turn Rail 管全局 Turn，Request Rail 只在长 active Turn 中出现；二者的窗口策略、点击跳转和滚动激活由独立控制器管理，并有直接契约测试。
 - 已建立 Viewer API Client：source/view/request/translation/import/export/send/watch 的浏览器协议与错误处理不再散落在全局脚本。
+- 已建立独立 Skills 库边界：Server 只从受信任安装目录有界发现 Skill，Catalog 与正文读取分离，关联文本资源通过稳定 id 和相对路径按需读取；浏览器 Model/Renderer/Controller 复用当前 Source provider 与既有翻译缓存，打开文档本身不产生外发。
 - 已建立字段级 lazy payload API：单请求详情中的安全 raster base64/data URL 与大型工具结果先返回大小/hash/尺寸占位，显式点击后才按 source/request/ref 读取并局部水合；普通用户/System/Tools/翻译材料保持既有语义，Server 零水合仍是后续优化。
 - 已建立共享 Viewer API 读取 DTO：SourceSummary、单请求窗口以及完整/compact/cursor Timeline 的身份、信封和分页不变量在 Server 序列化前与 API Client 解析后双向执行；领域实体内部字段继续由 Trace Domain 和 normalized Store 所有。
 - 已迁移 request-detail cache：compact request 的详情判定、并发去重、错误重试和 source 生命周期由独立对象管理。
