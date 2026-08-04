@@ -7,7 +7,7 @@ import { renderSkillCatalog, renderSkillDocument } from "../src/viewer/skill-lib
 import { translateUi } from "../src/viewer/ui-i18n.js";
 
 const catalog = {
-  skill_count: 2,
+  skill_count: 4,
   warning_count: 0,
   truncated: false,
   skills: [
@@ -26,7 +26,25 @@ const catalog = {
       description: "Build quiet interfaces.",
       source_kind: "codex_plugin",
       scope: "user",
-      location: "~/.codex/plugins/cache/design",
+      location: "~/.codex/plugins/cache/openai-curated-remote/figma/2.0.17/skills/design",
+      entry_file: "SKILL.md",
+    },
+    {
+      id: "skill-c",
+      name: "Design",
+      description: "Build quiet interfaces.",
+      source_kind: "codex_plugin",
+      scope: "user",
+      location: "~/.codex/plugins/cache/openai-curated/figma/11c74d6b/skills/design",
+      entry_file: "SKILL.md",
+    },
+    {
+      id: "skill-d",
+      name: "artifact-template-project-tracker",
+      description: "Create a project tracker.",
+      source_kind: "codex_plugin",
+      scope: "user",
+      location: "~/.codex/plugins/cache/openai-curated-remote/openai-templates/0.1.1/skills/artifact-template-project-tracker",
       entry_file: "SKILL.md",
     },
   ],
@@ -34,10 +52,28 @@ const catalog = {
 const filtered = buildSkillCatalogView(catalog, { query: "evidence", selectedSkillId: "skill-a" });
 assert.equal(filtered.visibleCount, 1);
 assert.equal(filtered.groups[0].skills[0].selected, true);
-const catalogHtml = renderSkillCatalog(buildSkillCatalogView(catalog), dependencies());
+const fullCatalogView = buildSkillCatalogView(catalog);
+const pluginGroup = fullCatalogView.groups.find((group) => group.sourceKind === "codex_plugin");
+assert.deepEqual(pluginGroup.collections.map((collection) => collection.label), ["figma", "openai-templates"]);
+assert.equal(pluginGroup.collections[0].skills[0].variant, "2.0.17");
+const collapsedCatalogView = buildSkillCatalogView(catalog, {
+  collapsedCollectionKeys: [pluginGroup.collections[0].key],
+});
+assert.equal(collapsedCatalogView.groups[1].collections[0].collapsed, true);
+const searchedCollapsedView = buildSkillCatalogView(catalog, {
+  query: "quiet interfaces",
+  collapsedCollectionKeys: [pluginGroup.collections[0].key],
+});
+assert.equal(searchedCollapsedView.groups[0].collections[0].collapsed, false);
+const catalogHtml = renderSkillCatalog(fullCatalogView, dependencies());
 assert.match(catalogHtml, /Audit &lt;script&gt;alert\(1\)&lt;\/script&gt;/);
 assert.doesNotMatch(catalogHtml, /<script>/);
 assert.match(catalogHtml, /Codex Plugins/);
+assert.match(catalogHtml, /data-skill-library-collapse="group"/);
+assert.match(catalogHtml, /data-skill-library-collapse="collection"/);
+assert.match(catalogHtml, /openai-templates/);
+assert.doesNotMatch(catalogHtml, /skill-library-item-description/);
+assert.doesNotMatch(catalogHtml, /skill-library-item-location/);
 
 const detail = {
   skill: {
@@ -62,7 +98,12 @@ const sourceView = buildSkillDocumentView(detail, {
 });
 const sourceHtml = renderSkillDocument(sourceView, dependencies());
 assert.match(sourceHtml, /references\/guide\.md/);
+assert.match(sourceHtml, /\.\/references\/guide\.md/);
+assert.match(sourceHtml, /optgroup label="\.\/references\/"/);
 assert.match(sourceHtml, /CodeBuddy Code/);
+assert.match(sourceHtml, /data-skill-library-select-text/);
+assert.match(sourceHtml, /data-skill-library-copy/);
+assert.match(sourceHtml, /复制原文/);
 assert.doesNotMatch(sourceHtml, /<img src=x/);
 assert.match(sourceHtml, /&lt;img src=x onerror=alert\(1\)&gt;/);
 
@@ -75,6 +116,8 @@ const translatedView = buildSkillDocumentView(detail, {
 const translatedHtml = renderSkillDocument(translatedView, dependencies());
 assert.match(translatedHtml, /先看证据/);
 assert.match(translatedHtml, /重新翻译/);
+assert.match(translatedHtml, /复制译文/);
+assert.equal(translatedView.displayText, "# 审计\n\n先看证据。");
 
 const missingHtml = renderSkillDocument(
   buildSkillDocumentView(detail, { mode: "translation", targetLanguageLabel: "中文（简体）" }),

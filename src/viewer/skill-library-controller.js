@@ -16,6 +16,7 @@ export class SkillLibraryController {
     escapeHtml,
     renderMarkdown,
     hashMaterial,
+    copyText,
     getTranslationContext,
     onWarning = () => {},
   } = {}) {
@@ -32,6 +33,7 @@ export class SkillLibraryController {
     this.escapeHtml = requiredFunction(escapeHtml, "escapeHtml");
     this.renderMarkdown = requiredFunction(renderMarkdown, "renderMarkdown");
     this.hashMaterial = requiredFunction(hashMaterial, "hashMaterial");
+    this.copyText = requiredFunction(copyText, "copyText");
     this.getTranslationContext = requiredFunction(getTranslationContext, "getTranslationContext");
     this.onWarning = requiredFunction(onWarning, "onWarning");
     this.catalog = null;
@@ -47,6 +49,9 @@ export class SkillLibraryController {
     this.operation = 0;
     this.bound = false;
     this.previouslyFocused = null;
+    this.collapsedGroupKeys = new Set();
+    this.collapsedCollectionKeys = new Set();
+    this.catalogCollapseInitialized = false;
   }
 
   bind() {
@@ -59,6 +64,14 @@ export class SkillLibraryController {
     });
     this.searchInput.addEventListener("input", () => this.renderCatalog());
     this.catalogElement.addEventListener("click", (event) => {
+      const collapseButton = event.target.closest("[data-skill-library-collapse]");
+      if (collapseButton && this.catalogElement.contains(collapseButton)) {
+        this.toggleCatalogSection(
+          collapseButton.dataset.skillLibraryCollapse,
+          collapseButton.dataset.skillLibraryCollapseKey,
+        );
+        return;
+      }
       const button = event.target.closest("[data-skill-library-id]");
       if (!button || !this.catalogElement.contains(button)) return;
       this.selectSkill(button.dataset.skillLibraryId);
@@ -73,6 +86,16 @@ export class SkillLibraryController {
       if (mode && this.detailElement.contains(mode)) {
         this.mode = mode.dataset.skillLibraryMode === "translation" ? "translation" : "source";
         this.renderDetail();
+        return;
+      }
+      const selectButton = event.target.closest("[data-skill-library-select-text]");
+      if (selectButton && this.detailElement.contains(selectButton)) {
+        this.selectDocumentText();
+        return;
+      }
+      const copyButton = event.target.closest("[data-skill-library-copy]");
+      if (copyButton && this.detailElement.contains(copyButton)) {
+        this.copyDocument(copyButton);
         return;
       }
       const translateButton = event.target.closest("[data-skill-library-translate]");
@@ -111,6 +134,7 @@ export class SkillLibraryController {
       const catalog = await this.api.listSkills();
       if (operation !== this.operation) return;
       this.catalog = catalog;
+      this.initializeCatalogCollapse();
     } catch (error) {
       if (operation !== this.operation) return;
       this.error = error.message;
@@ -127,6 +151,7 @@ export class SkillLibraryController {
   selectSkill(skillId) {
     if (!skillId || skillId === this.selectedSkillId && this.detail) return;
     this.selectedSkillId = skillId;
+    this.expandSelectedSkill(skillId);
     this.mode = "source";
     this.translatedText = "";
     this.renderCatalog();
@@ -226,12 +251,62 @@ export class SkillLibraryController {
     this.renderDetail();
   }
 
+  initializeCatalogCollapse() {
+    if (this.catalogCollapseInitialized || !this.catalog) return;
+    const view = buildSkillCatalogView(this.catalog);
+    view.groups.slice(1).forEach((group) => this.collapsedGroupKeys.add(group.key));
+    for (const group of view.groups) {
+      for (const collection of group.collections) this.collapsedCollectionKeys.add(collection.key);
+    }
+    this.catalogCollapseInitialized = true;
+  }
+
+  toggleCatalogSection(kind, key) {
+    if (!key || !["group", "collection"].includes(kind)) return;
+    const keys = kind === "group" ? this.collapsedGroupKeys : this.collapsedCollectionKeys;
+    if (keys.has(key)) keys.delete(key);
+    else keys.add(key);
+    this.renderCatalog();
+    const toggles = this.catalogElement.querySelectorAll?.("[data-skill-library-collapse-key]") || [];
+    [...toggles].find((toggle) => toggle.dataset.skillLibraryCollapseKey === key)?.focus?.();
+  }
+
+  expandSelectedSkill(skillId) {
+    if (!this.catalog || !skillId) return;
+    const view = buildSkillCatalogView(this.catalog, { selectedSkillId: skillId });
+    for (const group of view.groups) {
+      if (!group.containsSelected) continue;
+      this.collapsedGroupKeys.delete(group.key);
+      for (const collection of group.collections) {
+        if (collection.containsSelected) this.collapsedCollectionKeys.delete(collection.key);
+      }
+    }
+  }
+
+  selectDocumentText() {
+    const content = this.detailElement.querySelector?.("[data-skill-library-document-content]");
+    const range = this.documentTarget.createRange?.();
+    const selection = this.documentTarget.defaultView?.getSelection?.() || this.documentTarget.getSelection?.();
+    if (!content || !range || !selection) return;
+    range.selectNodeContents(content);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  copyDocument(button) {
+    const text = this.currentDocumentView().displayText;
+    if (!text.trim()) return;
+    void this.copyText(text, button);
+  }
+
   renderCatalog() {
     const view = this.loadingCatalog
       ? { loading: true, groups: [], totalCount: 0, visibleCount: 0 }
       : buildSkillCatalogView(this.catalog, {
           query: this.searchInput.value,
           selectedSkillId: this.selectedSkillId,
+          collapsedGroupKeys: this.collapsedGroupKeys,
+          collapsedCollectionKeys: this.collapsedCollectionKeys,
         });
     this.countElement.textContent = this.loadingCatalog
       ? this.translate("skillLibraryLoading")
@@ -242,8 +317,17 @@ export class SkillLibraryController {
   }
 
   renderDetail() {
+    const view = this.currentDocumentView();
+    this.detailElement.innerHTML = renderSkillDocument(view, {
+      translate: this.translate,
+      escapeHtml: this.escapeHtml,
+      renderMarkdown: this.renderMarkdown,
+    });
+  }
+
+  currentDocumentView() {
     const context = this.getTranslationContext();
-    const view = buildSkillDocumentView(this.detail, {
+    return buildSkillDocumentView(this.detail, {
       mode: this.mode,
       translatedText: this.translatedText,
       targetLanguageLabel: context.targetLanguageLabel,
@@ -252,11 +336,6 @@ export class SkillLibraryController {
       translating: this.translating,
       error: this.error,
       status: this.status,
-    });
-    this.detailElement.innerHTML = renderSkillDocument(view, {
-      translate: this.translate,
-      escapeHtml: this.escapeHtml,
-      renderMarkdown: this.renderMarkdown,
     });
   }
 }

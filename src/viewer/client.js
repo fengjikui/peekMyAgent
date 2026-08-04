@@ -249,6 +249,7 @@ skillLibraryController = new SkillLibraryController({
   escapeHtml,
   renderMarkdown: renderSafeMarkdown,
   hashMaterial: materialHash,
+  copyText: writeClipboard,
   getTranslationContext: () => ({
     agent: translationAgentCandidatesForData(state.data)[0] || "",
     sourceId: state.data?.source?.id || state.activeSourceId || "",
