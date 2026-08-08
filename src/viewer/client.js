@@ -69,6 +69,7 @@ import { RawInspectorController } from "./raw-inspector-controller.js";
 import { buildSystemDiffModel } from "./system-diff-model.js";
 import { renderSystemDiffView } from "./system-diff-renderer.js";
 import { SessionNavigatorController } from "./session-navigator-controller.js";
+import { preferredSourceAfterCatalogRemoval } from "./session-navigator-model.js";
 import { SkillLibraryController } from "./skill-library-controller.js";
 import { PaneLayoutController } from "./pane-layout-controller.js";
 import { LanguagePreferencesController } from "./language-preferences-controller.js";
@@ -1006,6 +1007,7 @@ async function importTraceFromFile(event) {
 }
 
 async function updateSourceMeta(sourceId, payload) {
+  const previousSources = state.sources;
   try {
     const response = await api.updateSource({ id: sourceId, ...payload });
     activeSourceController.acceptSources(response.sources || (await api.listSources()), {
@@ -1022,8 +1024,11 @@ async function updateSourceMeta(sourceId, payload) {
     return;
   }
   if ((payload.archive || payload.remove || payload.delete) && state.activeSourceId === sourceId) {
-    const first = state.sources.find((source) => source.available) || state.sources[0];
-    if (first) await loadSource(first.id);
+    const fallback = preferredSourceAfterCatalogRemoval(state.sources, {
+      previousSources,
+      removedSourceId: sourceId,
+    });
+    if (fallback) await loadSource(fallback.id);
     else renderSessionNav();
     return;
   }
@@ -1034,6 +1039,8 @@ async function updateSourceMeta(sourceId, payload) {
 }
 
 async function updateProjectSources(projectGroup, payload) {
+  const previousSources = state.sources;
+  const previousActiveSourceId = state.activeSourceId;
   const affectedActiveSource = projectGroup.sources.some((source) => source.id === state.activeSourceId);
   try {
     const response = await api.updateSource({
@@ -1058,8 +1065,11 @@ async function updateProjectSources(projectGroup, payload) {
     return;
   }
   if ((payload.archive || payload.remove || payload.delete) && affectedActiveSource) {
-    const first = state.sources.find((source) => source.available) || state.sources[0];
-    if (first) await loadSource(first.id);
+    const fallback = preferredSourceAfterCatalogRemoval(state.sources, {
+      previousSources,
+      removedSourceId: previousActiveSourceId,
+    });
+    if (fallback) await loadSource(fallback.id);
     else renderSessionNav();
     return;
   }

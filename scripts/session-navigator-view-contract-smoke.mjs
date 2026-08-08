@@ -6,6 +6,7 @@ import {
   buildSessionNavigatorView,
   buildSourceFamilyOptions,
   groupSourcesByAgentAndProject,
+  preferredSourceAfterCatalogRemoval,
   sourceFamilyKey,
 } from "../src/viewer/session-navigator-model.js";
 import { renderSessionNavigator } from "../src/viewer/session-navigator-renderer.js";
@@ -103,6 +104,43 @@ const families = buildSourceFamilyOptions([...sources, { ...sources[2], id: "imp
 assert.equal(families.length, 4);
 assert.equal(families.find((family) => family.active)?.label, "Codex");
 assert.equal(families.find((family) => family.kind === "imported")?.label, "Imported traces");
+
+const openAgentSources = [
+  { id: "codex-first", agent: "Codex", available: true },
+  { id: "openagent-1", agent: "OpenAgent", available: true },
+  { id: "openagent-2", agent: "OpenAgent", available: true },
+  { id: "openagent-3", agent: "OpenAgent", available: true },
+];
+assert.equal(
+  preferredSourceAfterCatalogRemoval(
+    openAgentSources.filter((source) => source.id !== "openagent-2"),
+    { previousSources: openAgentSources, removedSourceId: "openagent-2" },
+  ).id,
+  "openagent-3",
+  "deleting an OpenAgent session must prefer the next OpenAgent session over the first global Source",
+);
+assert.equal(
+  preferredSourceAfterCatalogRemoval(
+    openAgentSources.filter((source) => source.id !== "openagent-3"),
+    { previousSources: openAgentSources, removedSourceId: "openagent-3" },
+  ).id,
+  "openagent-2",
+  "deleting the last OpenAgent session must fall back to its previous OpenAgent neighbor",
+);
+assert.equal(
+  preferredSourceAfterCatalogRemoval(
+    openAgentSources.filter((source) => source.agent !== "OpenAgent"),
+    { previousSources: openAgentSources, removedSourceId: "openagent-2" },
+  ).id,
+  "codex-first",
+  "a different Agent is only selected when no available Source remains in the deleted Source family",
+);
+
+const clientSource = fs.readFileSync(new URL("../src/viewer/client.js", import.meta.url), "utf8");
+assert.match(
+  clientSource,
+  /preferredSourceAfterCatalogRemoval\(state\.sources, \{[\s\S]*?previousSources,[\s\S]*?removedSourceId:/,
+);
 
 const projectKey = groups[0].projects[0].key;
 const view = buildSessionNavigatorView({
