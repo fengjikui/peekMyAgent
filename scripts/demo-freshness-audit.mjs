@@ -65,6 +65,10 @@ function auditChapter({ chapter, targetSha }) {
   const captureEvidence = resolveEvidenceCommit(manifest, chapter.id);
   const evidence = resolveFreshnessCheckpoint(chapter, captureEvidence);
   resolveRevision(evidence.sha);
+  assert(
+    commitIsAncestor(evidence.sha, targetSha),
+    `${chapter.id} freshness checkpoint ${evidence.sha} must be an ancestor of ${targetSha}`,
+  );
 
   const watchedImpactIds = chapter.review?.freshness?.product_impact_ids;
   assert(Array.isArray(watchedImpactIds) && watchedImpactIds.length > 0,

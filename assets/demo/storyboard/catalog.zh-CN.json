@@ -64,7 +64,7 @@
         "status": "owner-review",
         "next_gate": "负责人在可编辑 HTML 中审阅新版 before / after 故事；通过后冻结中文旁白并交给独立配音任务。",
         "freshness": {
-          "verified_product_sha": "e405158b23387710d96840a322fa12881b732906",
+          "verified_product_sha": "151c239c05a76d0548acf68d26a09e6e5533d49a",
           "product_impact_ids": ["cli-and-lifecycle", "harness-capture", "viewer-surface", "request-context", "tools", "protocol-and-raw", "translation-theme", "privacy-data"]
         },
         "story": {
@@ -156,7 +156,7 @@
         "status": "owner-review",
         "next_gate": "负责人在可编辑 HTML 中审阅 Codex 示例；通过后冻结中文旁白并交给独立配音任务。",
         "freshness": {
-          "verified_product_sha": "e405158b23387710d96840a322fa12881b732906",
+          "verified_product_sha": "151c239c05a76d0548acf68d26a09e6e5533d49a",
           "product_impact_ids": ["viewer-surface", "request-context", "protocol-and-raw", "translation-theme", "privacy-data"]
         },
         "story": {
