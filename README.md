@@ -429,6 +429,7 @@ The dashboard has three main areas:
 
 Useful buttons:
 
+- `Skills`: browse locally installed Skill instructions and related text resources; files load on demand, and only an explicit translation action sends the current file to the active Source's Agent/provider.
 - `展开上行`: show the full upstream request area for one request.
 - `System`: inspect system prompt blocks.
 - `Tools`: inspect callable-leaf descriptions and schemas; nested namespace containers remain visible as hierarchy instead of appearing as zero-parameter tools.

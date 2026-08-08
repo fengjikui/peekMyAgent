@@ -15,6 +15,7 @@ export const VIEWER_INTENTS = Object.freeze({
   watchStart: "watch-start",
   watchStop: "watch-stop",
   watchPause: "watch-pause",
+  skillRead: "skill-read",
 });
 
 const DEFAULT_MAX_JSON_BODY_BYTES = 8 * 1024 * 1024;
@@ -101,6 +102,10 @@ export const validateDaemonShutdownIntent = intentValidator(VIEWER_INTENTS.daemo
 export const validateWatchStartIntent = intentValidator(VIEWER_INTENTS.watchStart, "Watch start requires an explicit local wrapper start intent.");
 export const validateWatchStopIntent = intentValidator(VIEWER_INTENTS.watchStop, "Watch stop requires an explicit dashboard or CLI stop intent.");
 export const validateWatchPauseIntent = intentValidator(VIEWER_INTENTS.watchPause, "Watch pause requires an explicit dashboard or CLI pause intent.");
+export const validateSkillReadIntent = intentValidator(
+  VIEWER_INTENTS.skillRead,
+  "Skill document reading requires an explicit dashboard read intent.",
+);
 
 export function rejectWrongMethod(req, res, method) {
   const actual = String(req.method || "GET").toUpperCase();

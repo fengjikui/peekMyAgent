@@ -99,6 +99,34 @@ export function sourceFamilyKey(source) {
   return `agent:${String(source?.agent || "unknown").trim().toLowerCase() || "unknown"}`;
 }
 
+export function preferredSourceAfterCatalogRemoval(
+  sources,
+  { previousSources = [], removedSourceId = "" } = {},
+) {
+  const nextSources = Array.isArray(sources) ? sources : [];
+  const previous = Array.isArray(previousSources) ? previousSources : [];
+  const removedSource = previous.find((source) => source.id === removedSourceId);
+  if (removedSource) {
+    const familyKey = sourceFamilyKey(removedSource);
+    const nextById = new Map(nextSources.map((source) => [source.id, source]));
+    const previousFamily = previous.filter((source) => sourceFamilyKey(source) === familyKey);
+    const removedIndex = previousFamily.findIndex((source) => source.id === removedSourceId);
+    const neighborIds = [
+      ...previousFamily.slice(removedIndex + 1).map((source) => source.id),
+      ...previousFamily.slice(0, removedIndex).reverse().map((source) => source.id),
+    ];
+    for (const sourceId of neighborIds) {
+      const neighbor = nextById.get(sourceId);
+      if (neighbor?.available && sourceFamilyKey(neighbor) === familyKey) return neighbor;
+    }
+    const familyFallback = nextSources.find(
+      (source) => source.available && sourceFamilyKey(source) === familyKey,
+    );
+    if (familyFallback) return familyFallback;
+  }
+  return nextSources.find((source) => source.available) || nextSources[0] || null;
+}
+
 export function groupSourcesByAgentAndProject(
   sources,
   { translate, projectNameFromWorkspace = defaultProjectNameFromWorkspace, projectGroupKey = defaultProjectGroupKey } = {},

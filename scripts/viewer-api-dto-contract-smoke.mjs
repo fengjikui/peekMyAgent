@@ -4,8 +4,11 @@ import {
   SOURCE_SUMMARY_CONTRACT_VERSION,
   TRACE_REQUEST_DETAIL_CONTRACT_VERSION,
   TRACE_TIMELINE_RESPONSE_CONTRACT_VERSION,
+  SKILL_LIBRARY_RESPONSE_CONTRACT_VERSION,
   VIEWER_API_DTO_CONTRACT_VERSION,
   assertSourceSummaryList,
+  assertSkillDocumentResponse,
+  assertSkillLibraryResponse,
   assertTraceRequestDetailResponse,
   assertTraceTimelineResponse,
   validateSourceSummary,
@@ -17,6 +20,14 @@ assert.equal(VIEWER_API_DTO_CONTRACT_VERSION, 1);
 assert.equal(SOURCE_SUMMARY_CONTRACT_VERSION, 1);
 assert.equal(TRACE_REQUEST_DETAIL_CONTRACT_VERSION, 1);
 assert.equal(TRACE_TIMELINE_RESPONSE_CONTRACT_VERSION, 1);
+assert.equal(SKILL_LIBRARY_RESPONSE_CONTRACT_VERSION, 1);
+
+const skillCatalog = validSkillCatalog();
+const skillDocument = validSkillDocument();
+assert.equal(assertSkillLibraryResponse(skillCatalog), skillCatalog);
+assert.equal(assertSkillDocumentResponse(skillDocument), skillDocument);
+assert.throws(() => assertSkillLibraryResponse({ contract_version: 1, skill_count: 1, roots: [], skills: [{ id: "broken" }] }), /name is required/);
+assert.throws(() => assertSkillDocumentResponse({ contract_version: 1, skill: validSkillSummary(), document: { path: "SKILL.md" } }), /skill\.files must be an array.*document\.content must be text/);
 
 const source = validSource();
 const sources = [source];
@@ -74,6 +85,38 @@ function validSource() {
     kind: "proxy_capture",
     available: true,
     request_count: 1,
+  };
+}
+
+function validSkillSummary() {
+  return {
+    id: "skill-a",
+    name: "Audit",
+    source_kind: "shared",
+    scope: "user",
+    location: "~/.agents/skills/audit",
+    entry_file: "SKILL.md",
+  };
+}
+
+function validSkillCatalog() {
+  return {
+    contract_version: 1,
+    generated_at: "2026-08-04T00:00:00.000Z",
+    skill_count: 1,
+    roots: [],
+    skills: [validSkillSummary()],
+  };
+}
+
+function validSkillDocument() {
+  return {
+    contract_version: 1,
+    skill: {
+      ...validSkillSummary(),
+      files: [{ path: "SKILL.md", role: "instructions", language: "markdown", size_bytes: 5, readable: true }],
+    },
+    document: { path: "SKILL.md", content: "hello", translation_kind: "skill_document", size_bytes: 5 },
   };
 }
 

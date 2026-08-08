@@ -22,7 +22,7 @@ GitHub 显示静态封面；可控 HTML 版本支持暂停、拖动、逐镜头�
 | 分别观察 Codex、Claude Code、OpenCode、CodeBuddy 或 OpenClaw | [观察官方支持的 Harness](user-guide/supported-harnesses.md) |
 | 理解 Turn、Request、History、System diff 和上下文构成 | [看懂请求、回复和上下文变化](user-guide/requests-context.md) |
 | 从工具声明追到调用、迟到结果和最终回答 | [看懂工具调用、工具结果与迟到回传](user-guide/tools-results.md) |
-| 检查 Skill 如何被发现、加载并指导后续工具 | [看懂 Skill 的发现、加载与后续工具调用](user-guide/skills.md) |
+| 阅读本机已安装的 Skill，或检查它如何被加载并指导后续工具 | [阅读本机 Skill，并看懂它在轨迹中的加载](user-guide/skills.md) |
 | 检查子 Agent 启动、内部请求和结果回流 | [看懂子 Agent 与多 Agent 协作](user-guide/subagents.md) |
 | 核对 OpenAI / Anthropic 原生字段或排查 adapter 异常 | [查看原始协议与调试异常](user-guide/protocol-raw.md) |
 | 不开发专用 adapter，先观察自研 Harness | [通过通用协议桥接入自研 Harness](user-guide/custom-harness.md) |
@@ -43,7 +43,7 @@ GitHub 显示静态封面；可控 HTML 版本支持暂停、拖动、逐镜头�
 ### 想研究 Codex、Claude Code 等 Harness
 
 1. [请求、回复和上下文变化](user-guide/requests-context.md)
-2. [Skill 的发现、加载与后续工具](user-guide/skills.md)
+2. [阅读本机 Skill，并检查加载与后续工具](user-guide/skills.md)
 3. [子 Agent 与多 Agent 协作](user-guide/subagents.md)
 4. [原始协议与 Raw](user-guide/protocol-raw.md)
 
@@ -53,7 +53,7 @@ GitHub 显示静态封面；可控 HTML 版本支持暂停、拖动、逐镜头�
 
 1. [通用协议桥](user-guide/custom-harness.md)
 2. [工具调用与迟到结果](user-guide/tools-results.md)
-3. [Skill 的发现与加载](user-guide/skills.md)
+3. [本机 Skill 与真实加载证据](user-guide/skills.md)
 4. [原始协议与 Raw](user-guide/protocol-raw.md)
 5. [新 Harness 适配工作手册](new-harness-adaptation-playbook.md)
 
@@ -71,7 +71,8 @@ GitHub 显示静态封面；可控 HTML 版本支持暂停、拖动、逐镜头�
 | 协议视图 | 厂商原生 instructions/messages、工具和回复是什么顺序？ |
 | Raw Inspector | 摘要之外的精确字段、headers、provenance 与脱敏记录是什么？ |
 | 多 Agent 看板 | 谁启动了子 Agent、子分支做了什么、结果何时回流？ |
-| 翻译 | 如何分块阅读长 System、Tools schema 与 Harness 注入？ |
+| Skills 库 | 本机安装了哪些 Skill，主文件和相关资料写了什么，如何按需翻译？ |
+| 翻译 | 如何分块阅读长 System、Tools schema、Harness 注入与 Skill 文档？ |
 | Context Delta / System diff | 相邻请求复用了什么、新增了什么、固定上下文哪里变化？ |
 
 ## 当前能力边界

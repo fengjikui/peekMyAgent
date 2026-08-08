@@ -1,5 +1,7 @@
 import {
   assertSourceSummaryList,
+  assertSkillDocumentResponse,
+  assertSkillLibraryResponse,
   assertTraceRequestDetailResponse,
   assertTraceTimelineResponse,
 } from "../contracts/viewer-api.mjs";
@@ -14,6 +16,21 @@ export class ViewerApiClient {
 
   async listSources() {
     return assertSourceSummaryList(await this.getJson("/api/sources"));
+  }
+
+  async listSkills() {
+    return assertSkillLibraryResponse(await this.getJson("/api/skills"));
+  }
+
+  async skillDocument(skillId, file = "SKILL.md") {
+    const url = new URL("/api/skills/document", this.origin);
+    url.searchParams.set("skill", skillId);
+    url.searchParams.set("file", file);
+    return assertSkillDocumentResponse(
+      await this.getJson(`${url.pathname}${url.search}`, {
+        headers: { "x-peekmyagent-intent": "skill-read" },
+      }),
+    );
   }
 
   async viewSource(sourceId, { initial = false, cursor = null, limit = 32 } = {}) {

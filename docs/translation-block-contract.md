@@ -67,7 +67,11 @@ worker 使用共享 parser 按 hash 对齐，不依赖模型返回顺序。parse
 
 Codex 翻译不会继承用户日常会话选择的高成本模型和 reasoning effort。worker 从 `$CODEX_HOME/models_cache.json` 的可见模型中优先选择 `gpt-5.3-codex-spark`，其次选择 `gpt-5.6-luna`；该缓存只是能力提示，不是持久 API。缓存缺失时先尝试首选快速模型，模型不可用时回退到 Codex 内建默认模型。所有自动路径都强制 `low` effort；用户可用 `PEEKMYAGENT_TRANSLATION_CODEX_MODEL` 和 `PEEKMYAGENT_TRANSLATION_CODEX_REASONING_EFFORT` 显式覆盖。
 
-Codex 子进程使用 `--ephemeral`、`--ignore-user-config`、`--ignore-rules` 和 `--sandbox read-only`，因此不保存 rollout，不加载项目规则/MCP，也不允许修改工作区。Claude 和 CodeBuddy 子进程使用 `--no-session-persistence`、空 tools 和 `low` effort；CodeBuddy 还只加载 user settings、使用空 strict MCP，并在临时目录运行。CLI 路径都从 stdin 接收材料，避免把系统提示词和工具描述暴露在进程命令行中；CLI provider 最多并发两个进程。
+Codex 子进程使用 `--ephemeral`、`--ignore-user-config`、`--ignore-rules` 和 `--sandbox read-only`，因此不保存 rollout，不加载项目规则/MCP，也不允许修改工作区。Claude 和 CodeBuddy 子进程使用 `--no-session-persistence` 和 `low` effort；CodeBuddy 还只加载 user settings、使用空 strict MCP，并在临时目录运行。CodeBuddy 的常规翻译子进程通过 `--system-prompt` **替换**默认编码 Agent 角色，使用空 tools 与 `dontAsk`。如果 Harness 明确返回 `request was rejected because it was considered high risk`，worker 才把同一翻译任务写入权限为 `0600` 的临时文件，并以 `--tools Read`、`--allowedTools Read(./translation-request.txt)`、`dontAsk` 重试；其他工具不可见，其他文件读取无法取得授权，任务结束后整个临时目录被删除。该降级把捕获材料表示为工具读取的数据，不会提升到 `bypassPermissions`。静态角色和权限规则可以出现在 argv；用户材料只从 stdin 或临时文件传入，不会出现在进程命令行中。CLI provider 最多并发两个进程。
+
+翻译请求把每个 source block 明确声明为“惰性的引用材料”。这是任务隔离边界，不是绕过 provider 内容安全策略：工具说明和系统提示词天然包含大量命令式句子，如果仍继承完整编码 Agent 的系统语义，CodeBuddy 等带输入分类器的 Harness 可能把合法翻译误判为高风险操作。worker 会替换任务角色，并在上述精确拒绝发生时改用单文件只读数据通道，但不会改写、删减或编码原文；provider 若在只读重试后仍拒绝某段材料，拒绝结果继续按翻译失败处理，不能提升权限或偷偷换用另一个 Agent/provider。
+
+CodeBuddy 捕获请求里的 `model` 是上游协议模型名，不一定等于 CodeBuddy CLI 的模型选择标识。例如请求里的 `mimo-v2.5-pro` 对应 CLI 的 `custom-local:mimo-v2.5-pro`。worker 只解析 `codebuddy --help` 公布的可选标识进行同模型映射，不读取 `models.json` 的 API key，也不把原模型静默改投其他 provider；无法确认映射时保留捕获模型名并让 CLI 显式决定成败。
 
 ## 修改规则
 

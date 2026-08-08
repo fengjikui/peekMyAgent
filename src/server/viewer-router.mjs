@@ -8,6 +8,7 @@ import {
   validateOtelEventIngestIntent,
   validateOtelIngestIntent,
   validateSourceUpdateIntent,
+  validateSkillReadIntent,
   validateTraceExportIntent,
   validateTraceImportIntent,
   validateTranslationGenerateIntent,
@@ -31,6 +32,8 @@ const OTEL_WATCH_ID_HEADER = "x-peekmyagent-watch-id";
 
 const REQUIRED_OPERATIONS = Object.freeze([
   "listSources",
+  "listSkills",
+  "readSkillDocument",
   "loadTranslations",
   "generateTranslations",
   "startWatch",
@@ -55,6 +58,7 @@ const REQUIRED_OPERATIONS = Object.freeze([
 
 const INTENT_VALIDATORS = new Map([
   ["/api/translations/generate", validateTranslationGenerateIntent],
+  ["/api/skills/document", validateSkillReadIntent],
   ["/api/watch/start", validateWatchStartIntent],
   ["/api/watch/stop", validateWatchStopIntent],
   ["/api/watch/pause", validateWatchPauseIntent],
@@ -105,6 +109,19 @@ export function createViewerRouter({
 function createRouteHandlers({ defaultSourceId, operations, pid }) {
   return new Map([
     ["/api/sources", async ({ res }) => writeJson(res, 200, await operations.listSources())],
+    ["/api/skills", async ({ res }) => writeJson(res, 200, await operations.listSkills())],
+    [
+      "/api/skills/document",
+      async ({ res, url }) =>
+        writeJson(
+          res,
+          200,
+          await operations.readSkillDocument({
+            skillId: sanitizeApiLookupId(url.searchParams.get("skill"), { limit: VIEWER_API_LIMITS.skillIdChars }),
+            file: sanitizeApiLookupId(url.searchParams.get("file") || "SKILL.md", { limit: VIEWER_API_LIMITS.skillFileChars }),
+          }),
+        ),
+    ],
     [
       "/api/translations",
       async ({ res, url }) =>

@@ -57,6 +57,7 @@ import { TimelinePageAssembler } from "../server/timeline-page-assembler.mjs";
 import { loadLazyPayload, projectLazyPayloads } from "../server/lazy-payload-service.mjs";
 import { resolveViewerStaticAsset } from "../server/viewer-static-assets.mjs";
 import { createViewerTranslationAdapter } from "../server/viewer-translation-adapter.mjs";
+import { SkillLibraryService } from "../server/skill-library-service.mjs";
 import {
   createViewerTraceProjector,
   textPreview,
@@ -90,7 +91,7 @@ const viewerTraceProjector = createViewerTraceProjector({
   },
 });
 
-export async function startViewerServer({ cwd = safeProcessCwd(), host = "127.0.0.1", port = 0, demo, evidencePath, storePath, persistenceStore, capturePort = null, captureHost = host, codexLocal = false, codexDesktopDiscovery = null, codexRolloutReader = null, exitOnShutdown = false, unsafeAllowRemote = false } = {}) {
+export async function startViewerServer({ cwd = safeProcessCwd(), host = "127.0.0.1", port = 0, demo, evidencePath, storePath, persistenceStore, capturePort = null, captureHost = host, codexLocal = false, codexDesktopDiscovery = null, codexRolloutReader = null, skillLibraryRoots = null, exitOnShutdown = false, unsafeAllowRemote = false } = {}) {
   assertSafeBindHost(host, { unsafeAllowRemote });
   assertSafeBindHost(captureHost, { unsafeAllowRemote });
   const store = persistenceStore || openPersistenceStore(storePath);
@@ -147,6 +148,7 @@ export async function startViewerServer({ cwd = safeProcessCwd(), host = "127.0.
     codexLocal: Boolean(codexLocal),
     codexDesktopDiscovery,
     codexRolloutCaptureReader: codexRolloutReader,
+    skillLibraryRoots,
     requestShutdown() {
       const forceExitTimer = exitOnShutdown
         ? setTimeout(() => {
@@ -217,6 +219,8 @@ export async function startViewerServer({ cwd = safeProcessCwd(), host = "127.0.
 function viewerRouterOperations(options) {
   return {
     listSources: () => listSources(options),
+    listSkills: () => skillLibraryService(options).list(),
+    readSkillDocument: (input) => skillLibraryService(options).readDocument(input),
     loadTranslations: (input) => viewerTranslationAdapter(options).loadPublicCache(input),
     generateTranslations: (input) => viewerTranslationAdapter(options).generate(input),
     startWatch: async (input) => {
@@ -245,6 +249,20 @@ function viewerRouterOperations(options) {
     loadRequestPayload: ({ sourceId, requestId, ref, requireSource }) =>
       loadViewerRequestPayload(sourceId, requestId, ref, options, { requireSource }),
   };
+}
+
+function skillLibraryService(options) {
+  if (options.skillLibraryService) return options.skillLibraryService;
+  options.skillLibraryService = new SkillLibraryService({
+    roots: options.skillLibraryRoots,
+    cwd: options.cwd,
+    errors: {
+      badRequest: (message) => httpError(400, message),
+      notFound: (message) => httpError(404, message),
+      tooLarge: (message) => httpError(413, message),
+    },
+  });
+  return options.skillLibraryService;
 }
 
 function viewerTranslationAdapter(options) {

@@ -127,6 +127,33 @@ export function selectOpenCodeTranslationModel({ config, env = process.env } = {
   };
 }
 
+export function selectCodeBuddyTranslationModel({ sourceModel, cliHelp = "", env = process.env } = {}) {
+  const explicit = String(
+    env.PEEKMYAGENT_TRANSLATION_CODEBUDDY_MODEL || env.PEEKMYAGENT_TRANSLATION_MODEL || "",
+  ).trim();
+  if (explicit) return { model: explicit, source: "explicit" };
+
+  const capturedModel = String(sourceModel || "").trim();
+  if (!capturedModel) return { model: null, source: "codebuddy-default" };
+  const supported = codeBuddyVisibleModelIds(cliHelp);
+  if (supported.has(capturedModel)) return { model: capturedModel, source: "captured-request" };
+
+  const customLocalModel = capturedModel.startsWith("custom-local:")
+    ? capturedModel
+    : `custom-local:${capturedModel}`;
+  if (supported.has(customLocalModel)) {
+    return { model: customLocalModel, source: "captured-request-config-slot" };
+  }
+  return { model: capturedModel, source: "captured-request-unverified" };
+}
+
+export function codeBuddyVisibleModelIds(cliHelp) {
+  const help = String(cliHelp || "");
+  const match = help.match(/--model\s+<model>[\s\S]{0,1200}?Currently supported:\s*\(([^)]*)\)/i);
+  if (!match) return new Set();
+  return new Set(match[1].split(",").map((item) => item.trim()).filter(Boolean));
+}
+
 export function codexVisibleModelSlugs(modelCatalog) {
   const models = Array.isArray(modelCatalog?.models)
     ? modelCatalog.models
@@ -143,7 +170,8 @@ function normalizeExplicitProtocol(value) {
   if (value === "claude") return "claude-cli";
   if (value === "codex") return "codex-cli";
   if (value === "opencode") return "opencode-cli";
-  if (["openai", "anthropic", "claude-cli", "codex-cli", "opencode-cli"].includes(value)) return value;
+  if (value === "codebuddy") return "codebuddy-cli";
+  if (["openai", "anthropic", "claude-cli", "codex-cli", "opencode-cli", "codebuddy-cli"].includes(value)) return value;
   throw new Error(`Unsupported PEEKMYAGENT_TRANSLATION_PROTOCOL: ${value}`);
 }
 

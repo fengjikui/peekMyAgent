@@ -17,6 +17,7 @@
 - 同一 Agent、同一 workspace 的 Source 必须归入同一个项目；Windows 和 POSIX 路径都能生成正确项目名。
 - 项目 identity 不依赖本地化显示文案，切换 UI 语言不得让未分配项目丢失菜单或折叠状态。
 - 不可用 Source 保持可见但不可选择。
+- 删除或归档当前 Source 后，应用层必须依据删除前目录优先选择同一 Agent family 的相邻可用 Source；只有该 family 已无可用 Source 时才回退到其他 Agent。
 - 同时至多打开一个 Source 或项目菜单；点击导航外部关闭菜单。
 - 项目折叠状态持久化到 `peekmyagent.collapsedProjects`，损坏或非对象存储值回退为空对象。
 - 菜单、折叠、选择使用根事件委派，不因自动刷新或 UI 语言切换重复绑定监听器。
