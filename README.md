@@ -1,3 +1,5 @@
+
+
 # peekMyAgent
 
 [中文 README](README.zh-CN.md) · [Interactive demos](https://fengjikui.github.io/peekMyAgent/) · [Chinese five-minute quick start](docs/quick-start.zh-CN.md) · [Chinese user guide](docs/user-guide.md)
@@ -473,6 +475,8 @@ You can open built-in evidence packages without running a real Agent:
 ```bash
 npm run demo:view
 ```
+
+This command runs the default `openclaw-subagent` demo.
 
 Or choose a specific demo:
 
